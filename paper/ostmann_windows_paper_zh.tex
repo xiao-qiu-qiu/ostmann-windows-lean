@@ -1,0 +1,84 @@
+\documentclass[11pt,a4paper,UTF8]{ctexart}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\newtheorem{theorem}{定理}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\ZZ}{\mathbb Z}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Disc}{\mathcal D}
+\setlength{\emergencystretch}{2em}
+\allowdisplaybreaks
+
+\title{\bfseries 素数附近和集的有限窗定量偏差下界（Ostmann 有限窗问题）\\[4pt]
+\large （中文译本 --- Lean~4.36.0 无条件形式化验证版）}
+\author{研究手稿 --- 英文原稿配套中文译本}
+\date{2026 年 12 月 15 日}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}\sloppy
+设 $I=(x,x+H]$ 为任意长度为 $H$ 的实区间，记 $I^\circ=(x+M,x+H-M]$。若有限整数集 $A\subset\ZZ$ 的直径满足 $M=\max A-\min A\le H/2$，且其基数满足 $2\le |A|\le c\log H/(\log\log H)^4$，则对\textbf{任意}整数集 $B\subset\ZZ$（无任何结构或规模限制），和集 $A+B$ 与正素数集 $\PP$ 在窗口 $I$ 内的对称差至少包含 $\#(\PP\cap I^\circ)-CH/(\log H\log\log H)$ 个整数。对具有通常素数密度的窗口，该下界渐近最优。对于更小的 $A$（$|A|\le (\log H)^{1-\varepsilon}$），余项可进一步强化为 $C_\varepsilon H/(\log H)^{1+\varepsilon/2}$。证明核心将有限匹配的失败转化为多元素素数元组见证，再用一致初等 Selberg 上界筛统一计数。
+\end{abstract}
+
+\smallskip\begingroup\sloppy
+\noindent\textbf{形式化验证状态与贡献说明。}
+两条主定理（\texttt{Ostmann.finite\_window} 与 \texttt{Ostmann.finite\_window\_eps}）均已在 \textbf{Lean~4.36.0} 中无条件形式化，依托 Mathlib 及单条初等 Mertens 引理（22 个模块，零 \texttt{sorry}、零自定义公理；传递公理严格为 \texttt{propext}、\texttt{Classical.choice}、\texttt{Quot.sound}）。两条声明直接使用 \texttt{Set.ncard}、和集 \texttt{A + B}、对称差 \texttt{∆} 与 \texttt{n.toNat.Prime}，不依赖自定义包装谓词，导出闭包已通过空环境独立 \texttt{leanchecker} 回放（附录~\ref{app:lean}）。
+
+\smallskip\noindent
+本研究通过人机协作完成。核心数学证明与 Lean~4 形式化\textbf{主要由 AI 系统（GPT-6.3-Astra，经由 Dots 与 Codex）完成}；Gemini~4~Neon（Antigravity）协助完成了顶层声明与公理审计、复验包封装、英文稿修订与本中文译本整理。人类作者负责选题、工作流编排、独立复验与学术诚信审核，并对公开发布的成果承担责任。
+\endgroup
+
+\section{主定理陈述}
+记 $L=\log H$、$\ell=\log L$、$\PP$ 为正素数集合，$\Disc_I(A,B)=\#(((A+B)\triangle\PP)\cap I)$。
+
+\begin{theorem}[绝对尺度有限窗 Ostmann 偏差下界]
+存在绝对常数 $c,C>0$，使得对一切充分大的实数 $H$、一切 $x\in\mathbb R$、一切直径 $M=\max A-\min A\le H/2$ 且满足 $2\le |A|\le cL/\ell^4$ 的有限整数集 $A\subset\ZZ$，以及一切\textbf{任意}整数集 $B\subset\ZZ$，均有
+\[
+ \Disc_I(A,B)\ \ge\ \#(\PP\cap I^\circ)-\frac{CH}{L\ell}.
+\]
+\end{theorem}
+
+\begin{theorem}[幂次节省版本]
+对任意固定 $0<\varepsilon<1$，存在常数 $C_\varepsilon>0$，使得对一切充分大的 $H$、一切 $x\in\mathbb R$、一切直径 $M\le H/2$ 且满足 $2\le |A|\le L^{1-\varepsilon}$ 的有限集 $A\subset\ZZ$ 及任意 $B\subset\ZZ$，均有
+\[
+ \Disc_I(A,B)\ \ge\ \#(\PP\cap I^\circ)-\frac{C_\varepsilon H}{L^{1+\varepsilon/2}}.
+\]
+\end{theorem}
+
+需要诚实说明的是：上述结果并不假设每个短窗都具有通常数量的素数（主项为削边内窗 $I^\circ$ 的\emph{实际}素数个数），且要求受控一侧 $A$ 的基数与直径满足所述上界，并非两侧均无约束的完全 Ostmann 猜想。
+
+\section{证明机制：有限匹配失败到星形素数元组筛}
+取 $A$ 中 $t$ 个元素组成端集 $E$（当 $k=|A|\ge\lfloor\ell\rfloor$ 时取 $t=\lfloor\ell\rfloor$，否则取 $t=2$）。对削边内窗 $I^\circ$ 中被 $A+B$ 命中的每个素数 $p=a+b$，考察所有平移点 $e+b$（$e\in E$）。因为 $M\le H/2$，所有 $e+b$ 均落入外窗 $I$。若能找到一个空闲的非素端点 $e+b\notin\PP$，即可将其唯一配对给 $p$ 并计入对称差 $(A+B)\setminus\PP$！
+
+若某素数 $p=a+b$ 无法找到空闲非素端点，则要么 $p$ 与同一平移中的另一枚素数形成长为 $2$ 的素数元组，要么至少 $t-1$ 个端点已被各异的早先素数占用，从而 $p$ 与这 $t-1$ 个素数构成一个位移均落在有限差集 $E-a+A-E$ 中的 $t$ 元星形素数元组！所有可能的位移模式总数至多为 $k(kt^2)^{t-1}$。
+
+随后利用有限 Selberg 平方上界筛（仅在 $L^6<p\le \exp(L/(1000s))$ 上取不整除任何非零位移差的素数），借助中国剩余定理与一致欧拉乘积估计，对每个 $s$ 元位移模式给出统一的元组计数上界 $H(Ds\ell/L)^s$。将模式数乘以单个元组上界即被 $CH/(L\ell)$（或 $C_\varepsilon H/L^{1+\varepsilon/2}$）吸收，从而证毕两条定理。
+
+\appendix
+\begingroup\sloppy
+\section{Lean 4.36.0 无条件形式化验证清单}\label{app:lean}
+
+两条顶层定理位于 \texttt{src/OstmannWindows.lean} 的 \texttt{Ostmann} 命名空间，基于 Lean~4.36.0（\texttt{\scriptsize 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9}）、Mathlib（\texttt{\scriptsize fc4f59e577feb1a4956671bc04ac18aaaf8cd842}）及单条初等 Mertens 引理（22 个模块，零 \texttt{sorry}、零自定义公理，传递公理严格为 $\{\text{\texttt{propext}},\,\text{\texttt{Classical.choice}},\,\text{\texttt{Quot.sound}}\}$）：
+\begin{itemize}
+\item \texttt{Ostmann.finite\_window}
+\item \texttt{Ostmann.finite\_window\_eps}
+\end{itemize}
+导出闭包已通过空环境独立 \texttt{leanchecker} 回放（退出码 0）：
+\begin{itemize}
+\item 导出闭包 \texttt{ostmann-windows.jsonl}（271,303,305 字节）SHA-256：\\
+\texttt{\scriptsize 7ada5f8028a8fee1c6e424d678c697bedca48cf79a834b63facff10e6d2f41fb}
+\item 离线复验包 \texttt{OstmannWindows-4.36.0-offline.zip}（44,888,293 字节）SHA-256：\\
+\texttt{\scriptsize 4f398a3bb61b44b805e3f62e79335f8649e255b11b7b5d1858229e1ff35ec5ec}
+\end{itemize}
+\endgroup
+
+\begin{thebibliography}{9}
+\bibitem{Leonetti} P. Leonetti, \emph{On the inverse Goldbach problem}, arXiv:2610.15758v2, 30 November 2026.
+\bibitem{MV} H. L. Montgomery and R. C. Vaughan, \emph{Multiplicative Number Theory I. Classical Theory}, Cambridge University Press, 2006.
+\bibitem{OpenAI} OpenAI, \emph{The additive indecomposability of the primes}, preprint, 24 September 2026.
+\end{thebibliography}
+\end{document}

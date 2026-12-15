@@ -1,0 +1,464 @@
+\documentclass[11pt]{article}
+\def\DoNotLoadEpstopdf{}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\ZZ}{\mathbb Z}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Disc}{\mathcal D}
+\title{A finite-window discrepancy bound for sumsets near the primes}
+\author{Research manuscript --- Unconditional Lean 4.36.0 Formalization}
+\date{15 December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let \(I\) be any interval of length \(H\). If one summand \(A\)
+has diameter \(M=o(H)\) and cardinality between \(2\) and a small
+constant times \(\log H/(\log\log H)^4\), then the symmetric
+difference between \(A+B\) and the primes in \(I\) contains at
+least \(\#(\mathbb P\cap I)-o(H/\log H)\) integers, uniformly
+in the other summand \(B\). In windows with the usual order of
+prime count this lower bound is asymptotically optimal. The main
+step converts failure of a finite matching into a simultaneous
+prime tuple; these tuples can be counted by a uniform elementary
+upper-bound sieve.
+\end{abstract}
+
+\smallskip\begingroup\sloppy
+\noindent\textbf{Verification status and attribution.}
+Both main theorems---\texttt{Ostmann.finite\_window} (for $2\le |A|\le cL/\ell^4$, discrepancy at least $\pi(I^\circ)-CH/(L\ell)$) and \texttt{Ostmann.finite\_window\_eps} (for $2\le |A|\le L^{1-\varepsilon}$, discrepancy at least $\pi(I^\circ)-C_\varepsilon H/L^{1+\varepsilon/2}$), where $L=\log H$ and $\ell=\log\log H$---have been unconditionally formalized in \textbf{Lean~4.36.0} over Mathlib and a single elementary Mertens lemma (22 modules, zero \texttt{sorry}, zero custom axioms; transitive axioms strictly \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}). Both declarations use standard Lean~4/Mathlib set primitives directly, and the exported closure passes empty-environment \texttt{leanchecker --from-export} replay (Appendix~\ref{app:lean}).
+\endgroup
+
+\smallskip\noindent
+This work was conducted through human--AI collaboration. The core mathematical proof and Lean~4 formalization were developed \emph{primarily by AI systems} (GPT-6.3-Astra via Dots and Codex), over Mathlib and a single elementary Mertens lemma. Gemini~4~Neon (Antigravity) assisted with independent top-level statement/axiom auditing, verification-kit packaging, manuscript editing, and the Chinese edition. The human author directed problem selection, workflow orchestration, independent verification, and academic integrity review, and assumes responsibility for the published results.
+
+\section{Statements}
+
+For an interval \(J\) write \(\pi(J)=\#(\PP\cap J)\), with
+\(\PP\) the set of positive primes. Put
+\[
+ \Disc_I(A,B)=\#\big(((A+B)\triangle\PP)\cap I\big),
+ \qquad L=\log H,\qquad \ell=\log L .
+\]
+Here \(A+B=\{a+b:a\in A,\ b\in B\}\); neither \(A\) nor \(B\)
+is required to be independent of the window. For
+\(I=(x,x+H]\) and \(0\le 2M\le H\), let
+\[
+ I^\circ=(x+M,x+H-M] .
+\]
+
+\begin{theorem}\label{thm:main}
+There are absolute constants \(c,C>0\) such that the following
+holds for all sufficiently large real \(H\), uniformly in
+\(x\in\mathbb R\). Let \(A\subset\ZZ\) be finite, of diameter
+\(M=\max A-\min A\le H/2\), and let \(B\subset\ZZ\) be arbitrary.
+If
+\[
+                  2\le |A|\le c\frac{L}{\ell^4},
+\]
+then
+\begin{equation}
+       \Disc_I(A,B)\ \ge\ \pi(I^\circ)-C\frac{H}{L\ell}.
+ \label{eq:main}
+\end{equation}
+For each fixed \(0<\varepsilon<1\), under the alternative bound
+\(2\le |A|\le L^{1-\varepsilon}\), the error in \eqref{eq:main}
+can be replaced by \(O_\varepsilon(H/L^{1+\varepsilon/2})\).
+\end{theorem}
+
+The bounds concern an individual window; they use no assertion
+about the distribution of primes in an unspecified short
+interval. For \(M=o(H)\) one has
+\(\pi(I)-\pi(I^\circ)=o(H/L)\) uniformly in \(x\),
+by the elementary one-prime upper bound proved below. Thus
+if \(\pi(I)\gg H/L\), the conclusion is
+\(\Disc_I(A,B)\ge (1-o(1))\pi(I)\).
+For \(I=(0,H]\) this last implication is unconditional by the
+prime number theorem. The coefficient \(1\) is optimal as a
+uniform lower-bound coefficient: \(B\) can be placed entirely
+beyond the window even if \(|B|\ge2\).
+A diameter restriction cannot be omitted: for example,
+\(A=\{0,\lfloor H\rfloor+1\}\) and \(B=\PP\cap I\)
+give exact agreement in \(I\).
+There is a convenient one-sided variant for \(A,B\subset
+\mathbb Z_{\ge0}\) and \(I=(0,H]\): one may replace
+\(\pi(I^\circ)\) by \(\pi((0,H-M])\) at the cost of subtracting
+\(1\) from the right-hand side.
+
+The following uniform estimate is the form used in the proof.
+
+\begin{theorem}\label{thm:parameter}
+There is an absolute \(C_0\ge1\) such that, under the window and
+diameter assumptions of Theorem~\ref{thm:main}, for any integer
+\(2\le t\le\min(|A|,\ell)\), writing \(k=|A|\), one has
+\begin{align}
+ \Disc_I(A,B)\ \ge\ \pi(I^\circ)
+ &-C_0 kt\,\frac{H\ell^2}{L^2}
+  -C_0 H\left(\frac{C_0 k t^3\ell}{L}\right)^t \notag\\
+ &-C_0 H^{1/2}(C_0 k t^2)^t .
+ \label{eq:parameter}
+\end{align}
+\end{theorem}
+
+\paragraph{Relation to earlier work.}
+The inverse Goldbach problem concerns \emph{eventual equality}
+on the positive integers. Elsholtz \cite{Elsholtz} and Elsholtz
+and Harper \cite[Theorem~2.6]{EH} give constraints on the sizes
+of hypothetical exact summands up to a finite change of the
+primes. Elsholtz and Harper also treat exact finitary
+decomposition; see the footnote to that theorem and their
+Section~3.4. Their upper bound
+\(O(\sqrt X\log\log X)\) for the sizes of summands in that setting
+does not bound the distance of a finite \emph{approximation}.
+The September 2026 OpenAI manuscript \cite[Theorem~1.1]{OpenAI}
+states that eventual equality is impossible, and its
+Lemma~2.2 treats a fixed finite summand by sieving two of its
+translates. This does not give a uniform lower bound on the
+number of mismatches in each finite window when \(A\) can
+vary. Leonetti \cite[Theorems~1.1 and~1.3]{Leonetti}
+gives quantitative restrictions under eventual equality and
+a discrepancy bound for three or more summands.
+The present result is a two-summand statement with a
+small-diameter, small-cardinality hypothesis on one summand.
+It uses none of those results as an input and makes no
+assertion for two unrestricted summands.
+
+\section{A prime-tuple upper bound with growing tuple length}
+
+\begin{lemma}\label{lem:sieve}
+Let \(J\) be any interval of length \(H\). If \(1\le s\le \ell\)
+is an integer and \(h_1,\ldots,h_s\) are distinct integers with
+\(|h_i|\le sH\), then
+\begin{equation}
+ \#\{n\in J\cap\ZZ: n+h_i\in\PP\ (1\le i\le s)\}
+ \ \le\ C_1 H\left(\frac{C_1 s\ell}{L}\right)^s+C_1 H^{1/2},
+ \label{eq:sieve}
+\end{equation}
+where \(C_1\) is absolute. Also
+\(\pi(J)\ll H/\log(2+H)\) uniformly over all \(J\) of length
+\(H\ge1\).
+\end{lemma}
+
+\begin{proof}
+Use only the primes in a set \(\mathcal R\subset[2,z]\), where
+\[
+ R=\lfloor H^{1/12}\rfloor,\qquad
+ w=L^2,\qquad z=H^{1/(1000s)},\qquad
+ \Delta=\prod_{1\le i<j\le s}|h_i-h_j| .
+\]
+For \eqref{eq:sieve} take \(\mathcal R=\{p:w<p\le z,\ p\nmid
+\Delta\}\). For all sufficiently large \(H\), uniformly in the
+stated range one has \(w<z\) and \(s<w\). Thus the forbidden
+residues \(-h_i\bmod p\) are distinct for \(p\in\mathcal R\), with
+local number \(\nu(p)=s<p\). In the one-prime assertion we
+instead take \(s=1\), \(h_1=0\), and use all \(p\le z\), each with
+\(\nu(p)=1<p\).
+
+For squarefree \(d\) supported on \(\mathcal R\) put
+\[
+ \nu(d)=\prod_{p\mid d}\nu(p),\quad
+ r(d)=\frac{\nu(d)}d,\quad
+ g(d)=\prod_{p\mid d}\frac{\nu(p)}{p-\nu(p)},\qquad
+ G=\sum_{d\le R}g(d),
+\]
+where sums over \(d\) in this proof are restricted to this
+squarefree support, and empty products are \(1\).
+Let \(X_d(n)\) indicate that \(n\) lies in a forbidden residue
+at every prime factor of \(d\). By the Chinese remainder
+theorem,
+\[
+ \sum_{n\in J\cap\ZZ}X_d(n)=H r(d)+O(\nu(d)),
+ \qquad X_d(n)X_e(n)=X_{[d,e]}(n).
+\]
+The error is uniform in the endpoints of \(J\), since each
+residue class in a half-open interval has count differing
+from its length divided by the modulus by at most one.
+
+Here is an explicit choice of Selberg weights. For \(q\le R\)
+on the same support put \(y_q=\mu(q)g(q)/G\), and set
+\[
+ u_d=\sum_{\substack{q\le R\\d\mid q}}\mu(q/d)y_q,\qquad
+ \lambda_d=u_d/r(d)\quad(d\le R).
+\]
+As \(\mu(q/d)\mu(q)=\mu(d)\), one has \(\lambda_1=1\),
+\(|u_d|\le1\), and \(|\lambda_d|\le d\).
+M\"obius inversion gives \(y_q=\sum_{d:q\mid d}u_d\).
+The main quadratic form in the weights is exactly
+\begin{align*}
+ \sum_{d,e\le R}\lambda_d\lambda_e r([d,e])
+ &=\sum_{d,e\le R}u_d u_e/r((d,e))\\
+ &=\sum_{q\le R}\frac{1}{g(q)}
+       \left(\sum_{\substack{d\le R\\q\mid d}}u_d\right)^2
+  =\frac1G ,
+\end{align*}
+using \(r(v)^{-1}=\sum_{q\mid v}1/g(q)\) for squarefree \(v\)
+on the support. An integer avoiding all forbidden residues
+contributes \(1\) to
+\((\sum_{d\le R}\lambda_d X_d(n))^2\).
+Other integers contribute nonnegative terms, so a sum of
+these squares gives an upper bound for the number of survivors.
+The total interval error is at most a constant times
+\(\sum_{d,e\le R}de\,\nu([d,e])\le R^6\), since
+\(\nu([d,e])\le[d,e]\le de\). If each \(n+h_i\) is prime,
+but \(n\) fails this sieve, one of \(n+h_i\) must be a prime
+in \(\mathcal R\). This accounts for at most \(s z\) possible
+values of \(n\). Consequently the left side of
+\eqref{eq:sieve} is bounded by
+\begin{equation}
+                     H/G+O(R^6+s z).
+ \label{eq:sieveupper}
+\end{equation}
+
+To lower-bound \(G\), on the full finite Euler product
+independently include \(p\in\mathcal R\) in a random divisor
+\(D\) with probability \(\nu(p)/p\).
+Its law is proportional to \(g(d)\).
+The elementary Chebyshev bound and partial summation give
+\(\sum_{p\le z}(\log p)/p\le 5\log z\) for large \(z\)
+(for example, use \(\sum_{p\le v}\log p\le4v\)).
+Thus \(\E\log D\le5s\log z=L/200\).
+Since \(\log R\ge L/13\) for large \(H\), Markov's
+inequality gives
+\begin{equation}
+  G\ge \tfrac12\prod_{p\in\mathcal R}(1-\nu(p)/p)^{-1}.
+ \label{eq:markov}
+\end{equation}
+These estimates also hold in the one-prime case.
+
+For the main choice of \(\mathcal R\), the factors at good
+primes dominate \((1-1/p)^{-s}\).
+Here \(\log\Delta\ll s^2 L\) (with the convention
+\(\Delta=1\) for \(s=1\)), so
+\[
+ \sum_{\substack{p>w\\p\mid\Delta}}\frac1p
+ \le\frac{\log\Delta}{w\log w}
+ \ll \frac{s^2}{L\ell}.
+\]
+Mertens' product estimates \cite[Section~2.2]{MV} imply
+\[
+ \prod_{p\in\mathcal R}(1-1/p)^{-1}
+ \gg \frac{\log z}{\log w}\exp\!\left(-O(s^2/(L\ell))\right)
+ \gg \frac{L}{s\ell}.
+\]
+All implied constants are absolute, since \(s\le\ell\).
+For the second inequality one can also compare separately
+the full product on \(w<p\le z\) and the omitted factors,
+using \(-\log(1-1/p)\le2/p\).
+Combining this with \eqref{eq:sieveupper} and
+\eqref{eq:markov} proves \eqref{eq:sieve}, as \(R^6\le
+H^{1/2}\) and \(s z\ll H^{1/2}\) uniformly.
+For the one-prime choice of \(\mathcal R\), the product in
+\eqref{eq:markov} is \(\gg\log z\), proving
+\(\pi(J)\ll H/\log(2+H)\), with bounded \(H\) covered by
+the trivial integer count.
+\end{proof}
+
+\section{Assigning covered primes to nonprime endpoints}
+
+Translate \(A\) and \(B\) oppositely so that \(\min A=0\)
+and \(\max A=M\); this does not change their sumset.
+Fix \(E\subset A\) with \(|E|=t\).
+For each prime \(p\in I^\circ\cap(A+B)\), make one
+choice of \(b=b(p)\in B\) with \(a=p-b\in A\).
+The choice is always among finitely many possibilities.
+The definition of \(I^\circ\) gives
+\[
+       x<b,\qquad b+M\le x+H.
+\]
+In particular every point of \(b+A\) is in \(I\) and in
+\(A+B\). All such \(b\) lie in \(I\).
+We will use only this property of the chosen translates.
+
+Delete an assigned prime \(p=b+a\) if \(b+e\) is a
+different prime for some \(e\in E\).
+This costs at most
+\begin{equation}
+             O\left(kt H\ell^2/L^2+kt H^{1/2}\right)
+ \label{eq:delete}
+\end{equation}
+by Lemma~\ref{lem:sieve} with \(s=2\), summing over the
+\(kt\) choices of \(a,e\) with \(a\ne e\).
+For each such pair, each \(b\) is counted at most once
+for this bound. At any \(b\) with a remaining assigned
+prime there is at most one prime among \(b+E\): if
+there is one, it must equal every remaining assigned
+prime there. Thus at least \(t-1\) points of \(b+E\) are
+nonprimes. A prime is assigned to only one translate
+throughout.
+
+Make a graph on the active \(b\)'s, i.e. those with at
+least one remaining assignment. Join \(b,b'\) if
+\((b+E)\cap(b'+E)\ne\varnothing\).
+Different connected components have disjoint endpoint
+sets. In a component with fewer than \(t\) assigned
+primes in total, assign these primes successively to
+distinct nonprime endpoints from their own \(b+E\).
+Before any step at most \(t-2\) endpoints have been
+used in that component, so the required endpoint
+always exists. This gives a single injection from
+all assigned primes in these components into
+\((I\cap(A+B))\setminus\PP\).
+
+It remains to bound the number of assigned primes
+in components with at least \(t\) assignments.
+Fix one such prime \(p\), and root at \(b=b(p)\).
+Starting at the root, add adjacent active vertices
+until the accumulated assignments number at least \(t\).
+There are at most \(t\) vertices at this point, since
+each active vertex adds at least one assignment.
+Keep a tree by attaching each added vertex to one
+already present neighbor, and select exactly \(t\)
+of the assigned primes, including \(p\) at the root
+and at least one prime at each vertex. Indeed, before
+adding the last vertex one can take all accumulated
+assignments and then take the needed positive number
+from that vertex. If the root alone is enough, select
+\(p\) and any \(t-1\) of its other assignments.
+
+Here are the data needed to describe the resulting
+\(t\) distinct prime shifts of \(b\). For \(m\) vertices,
+first give a rooted ordered tree with \(m\) vertices;
+there are at most \(4^{m-1}\) such trees by the binary
+record of a depth-first traversal. On each edge give
+an ordered pair of endpoints \(e,e'\in E\): the
+difference between child and parent is \(e-e'\).
+Give the positive numbers of selected primes at the
+vertices in preorder, summing to \(t\), and for each
+selected prime give one offset in \(A\), placing \(p\)
+first at the root. There are at most
+\begin{equation}
+ k^t\sum_{m=1}^t\binom{t-1}{m-1}(4t^2)^{m-1}
+                = k^t(1+4t^2)^{t-1}
+ \label{eq:codes}
+\end{equation}
+records. A record fixes the shifts \(h_1,\ldots,h_t\)
+relative to \(b\); discard records with repeated shifts.
+The shifts have \(|h_i|\le tM\le tH\): each tree edge
+has magnitude at most \(M\) and each final offset
+has magnitude at most \(M\). For each record and \(b\),
+the first prime \(p=b+h_1\) is fixed. Hence the number
+of assigned primes under consideration is at most
+the sum, over the records, of the \(t\)-tuple counts
+in \eqref{eq:sieve} on the interval for \(b\). This
+argument does not count an additional factor of \(k\)
+for the distinguished prime. It gives the bound
+\begin{equation}
+       O\left(H(C k t^3\ell/L)^t
+                 + H^{1/2}(C k t^2)^t\right)
+ \label{eq:large}
+\end{equation}
+for an absolute \(C\).
+
+The primes in \(I^\circ\) not covered by \(A+B\)
+already count towards the discrepancy. For the
+others, apart from the deletions and large components,
+the injection gives distinct elements of the other
+side of the discrepancy. Adding \eqref{eq:delete}
+and \eqref{eq:large}, and increasing \(C_0\) if
+necessary, proves Theorem~\ref{thm:parameter}.
+This argument is finite once the prime-tuple
+upper bounds are supplied.
+
+\section{Parameter choices and endpoints}
+
+For \(|A|=k\le c L/\ell^4\), take
+\(t=\min(k,\lfloor\ell/2\rfloor)\).
+It is at least \(2\) for sufficiently large \(H\).
+The first error in \eqref{eq:parameter} is
+\(O(H/(L\ell))\).
+If \(t=\lfloor\ell/2\rfloor\), we choose \(c\)
+small enough that
+\(C_0 k t^3\ell/L\le e^{-12}\).
+Since \(t\ge\ell/3\), the second error is
+\(O(H/L^4)\).
+If instead \(t=k<\lfloor\ell/2\rfloor\),
+the same base is \(O(\ell^5/L)=o(1)\),
+so its \(t\)th power is \(O(\ell^{10}/L^2)\).
+In both cases the last error is \(H^{1/2+o(1)}\)
+because \(t\le\ell\), \(k\le L\), and
+\(\ell^2=o(L)\). This proves \eqref{eq:main}.
+For the fixed-\(\varepsilon\) alternative take
+\(t=\min(k,\lceil3/\varepsilon\rceil)\).
+If \(t=\lceil3/\varepsilon\rceil\), the second
+error is \(O_\varepsilon(H\ell^t/L^{\varepsilon t})\);
+if \(k<t_0=\lceil3/\varepsilon\rceil\), it is bounded by
+\(O_\varepsilon(H\ell^2/L^2)\) since \(k,t\) are
+bounded and \(t\ge2\).
+The first error is
+\(O(H\ell^2/L^{1+\varepsilon})\) and the third is
+\(H^{1/2+o(1)}\), proving the claimed error.
+
+The prime counts in the two discarded boundary
+intervals of length \(M\) are
+\(O(M/\log(2+M))\) by Lemma~\ref{lem:sieve}.
+If \(M=o(H)\), this is \(o(H/L)\): for small
+\(M\le \sqrt H\) use the trivial count and for the
+rest use \(\log M\ge L/2\).
+For the one-sided variant, normalize \(A\) as
+before (so \(B\) remains nonnegative) and take all
+covered primes \(p\le H-M\). Then their selected
+translates are in \([0,H]\).
+The argument is unchanged except that \(0\), if
+used as a nonprime endpoint, contributes no point
+in \((0,H]\). This loses at most one point from
+the injection. For the prime-tuple bounds use
+\(b\in[0,H]\), or replace this by \((0,H]\) and
+retain the case \(b=0\) separately in each
+tuple bound; the extra \(1\) per tuple is covered
+by its \(O(H^{1/2})\) error.
+
+\appendix
+\begingroup\sloppy
+\section{Unconditional Lean 4.36.0 formalization}\label{app:lean}
+
+Both quantitative finite-window Ostmann discrepancy bounds have been formalized unconditionally in Lean~4.36.0 (release \texttt{\scriptsize 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9}) over Mathlib commit \texttt{\scriptsize fc4f59e577feb1a4956671bc04ac18aaaf8cd842} plus a single elementary Mertens lemma from the locked Goldbach proof repository (commit \texttt{\scriptsize db8f5430ed530c5e27ef5c3cd4e66cd443203cff}).
+
+Both exported theorems reside in \texttt{src/OstmannWindows.lean} under namespace \texttt{Ostmann}, stated directly via \texttt{Set.ncard}, pointwise sumset \texttt{A + B}, symmetric difference (\texttt{symmDiff}, $\triangle$), \texttt{Set.Ioc}, and \texttt{n.toNat.Prime}:
+\begin{itemize}
+\item \texttt{Ostmann.finite\_window}: absolute constants $c,C>0$ for $2\le |A|\le c\log H/(\log\log H)^4$ with inner prime count minus $CH/(\log H\log\log H)$.
+\item \texttt{Ostmann.finite\_window\_eps}: for every fixed $0<\varepsilon<1$, constant $C_\varepsilon>0$ for $2\le |A|\le (\log H)^{1-\varepsilon}$ with inner prime count minus $C_\varepsilon H/(\log H)^{1+\varepsilon/2}$.
+\end{itemize}
+
+Whole-project compilation (22 modules) and empty-environment \texttt{leanchecker --from-export} replay confirmed zero \texttt{sorry}, zero custom axioms, and transitive axiom union strictly $\{\text{\texttt{propext}},\,\text{\texttt{Classical.choice}},\,\text{\texttt{Quot.sound}}\}$ (\texttt{Lean default kernel accepts the solution}, exit code~0):
+\begin{itemize}
+\item Export \texttt{ostmann-windows.jsonl} (271,303,305 bytes) SHA-256:\\
+\texttt{\scriptsize 7ada5f8028a8fee1c6e424d678c697bedca48cf79a834b63facff10e6d2f41fb}
+\item Offline bundle \texttt{OstmannWindows-4.36.0-offline.zip} (44,888,293 bytes) SHA-256:\\
+\texttt{\scriptsize 4f398a3bb61b44b805e3f62e79335f8649e255b11b7b5d1858229e1ff35ec5ec}
+\end{itemize}
+\endgroup
+
+\begin{thebibliography}{9}
+\bibitem{Elsholtz}
+C. Elsholtz, \emph{The inverse Goldbach problem}, Mathematika
+\textbf{48} (2001), 151--158.
+\href{https://www.math.tugraz.at/~elsholtz/WWW/papers/papers04inversegoldbachtexbased.pdf}{Author's version}.
+
+\bibitem{EH}
+C. Elsholtz and A. J. Harper, \emph{Additive decompositions of
+sets with restricted prime factors}, Trans. Amer. Math. Soc.
+\textbf{367} (2015), 7403--7427.
+\href{https://arxiv.org/pdf/1309.0593}{arXiv:1309.0593}.
+
+\bibitem{Leonetti}
+P. Leonetti, \emph{On the inverse Goldbach problem},
+\href{https://arxiv.org/pdf/2610.15758v2}{arXiv:2610.15758v2},
+30 November 2026.
+
+\bibitem{MV}
+H. L. Montgomery and R. C. Vaughan,
+\emph{Multiplicative Number Theory I. Classical Theory},
+Cambridge Studies in Advanced Mathematics \textbf{97},
+Cambridge University Press, 2006.
+
+\bibitem{OpenAI}
+OpenAI, \emph{The additive indecomposability of the primes},
+research manuscript, 24 September 2026.
+\href{https://github.com/openai/math/tree/adc7f1241b42e322a6451854ab7e4b4c146bf78a/preprints/the-additive-indecomposability-of-the-primes-September-24-2026}{Pinned manuscript and sources}.
+\end{thebibliography}
+\end{document}
